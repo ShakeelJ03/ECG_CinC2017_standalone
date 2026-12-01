@@ -1,89 +1,64 @@
-# Project status — 18 Nov 2026 (evening)
+# Project status — 1 Dec 2026
 
 ECG CinC-2017 track: classify each single-lead ECG strip (300 Hz, 9–60 s) as **Normal (N), AF (A),
 Other rhythm (O) or Noisy (~)**. Primary metric: macro-F1 over the 4 classes. Split unit: record.
-Deadline: **Thu 10 Dec, 08:00** — report PDF (≤ 20 pages), `predictions.csv`, repo link.
+
+| Deadline | What |
+|---|---|
+| Wed 9 Dec, 15:00 | Slides (.pptx, 16:9, 6–8 slides) uploaded to Canvas "Capstone presentation slides" |
+| Thu 10 Dec, 08:15–12:15 | Showcase in T53 (Hertzsalen): 8 min talk + 5 min Q&A; whole team attends the whole session |
+| Thu 10 Dec | Report PDF (≤ 20 pages) + `predictions.csv` on Canvas "Capstone Project Report & Predictions" |
 
 ## In one paragraph
 
-We built our own version of the track (`tracks/ecg_team.py`) and a fair test harness
-(`experiments/harness.py`). The biggest problems in the supplied baseline were a fragile R-peak
-detector and too-simple rhythm features. Replacing both, then adding beat-shape features, took
-macro-F1 from **0.590 to 0.747 ± 0.031** on 1,999 records. The Challenge-style score F1(N,A,O) is
-**0.802**; the 2017 winners got 0.83. The weakest class is Noisy (F1 0.58, only 59 examples), so
-tonight's run tests whether **more data** fixes it.
+Modelling is finished and the model is frozen at **E14**. Replacing the supplied R-peak detector
+with Pan–Tompkins, adding 21 rhythm features and 11 beat-shape features, then switching to gradient
+boosting took macro-F1 from **0.614 ± 0.020** (supplied baseline) to **0.756 ± 0.018** on all 8,408
+training records, 25 record-grouped folds (κ 0.688, F1(N,A,O) 0.807; the 2017 winners got 0.83 on a
+hidden test set). 42 configurations were compared, with three revisions and two falsified hypotheses
+(`RESULTS.md`).
 
-## How we test every change
+## Final pipeline (E14, commit `ebc203d`)
 
-- **One change at a time** against a named reference experiment (E00, E02, … are just our run numbers).
-- **Same 25 folds for every run**: 5-fold `StratifiedGroupKFold` grouped by record, repeated with 5
-  seeds. Two pipelines are compared fold by fold.
-- **Noise floor**: how much the score moves when only the fold seed changes (≈ 0.005–0.02). A change
-  is a **real gain** only if it beats the noise floor and twice its standard error; otherwise it is
-  **no detectable difference** (that is an honest result, not a failure).
-- Scaler, selector and classifier are fit **inside** each training fold; the 120 hold-out records are
-  never used (checked in code).
-- **Predictions are written before each big run** (`PREDICTIONS_*.md`), then checked
-  afterwards ("Reflect & improve" in the track notebook).
+No preprocessing (the spectrum has nothing to remove) · our Pan–Tompkins detector · 43 features
+(11 base + 21 rhythm + 11 beat shape) · `HistGradientBoostingClassifier` with balanced class weights.
+Reproduce: `python experiments/run_experiments.py --data C:/cm2013_data/ecg/train_full --tag full8400 --only E14`.
 
-## What we found
+## How we tested every change
 
-**Phase 1 — development set (431 records, 21 runs).** Exploration, allowed on the small set by Farhad.
+- One change at a time against the **current best** pipeline.
+- Same 25 folds for every run: 5-fold `StratifiedGroupKFold` grouped by record × 5 seeds, compared fold by fold.
+- A change is a **real gain** only if it beats the noise floor and twice its standard error.
+- Scaler, selector and classifier fitted inside each training fold; the 120 hold-out records never used.
+- Predictions written before each big run (`PREDICTIONS_*.md`).
 
-- Spectrum: **no 50/60 Hz mains hum** and almost nothing above 40 Hz (the AliveCor device already
-  filters), so filtering gave no gain.
-- The **supplied R-peak detector fails** on ~1 in 5 Normal records (one global threshold, so one
-  artifact spike hides all beats). Our Pan–Tompkins detector (adaptive thresholds, search-back)
-  agrees with wfdb's XQRS detector on 96–99 % of beats → **real gain**.
-- **21 rhythm features** (Poincaré, sample entropy, Lorenz plot, successive differences) → **real
-  gain**, better in 25/25 folds.
-- Other classifiers, SMOTE, feature selection, AR spectra, wavelet/envelope features: no detectable
-  difference (or worse).
-- **Revision 1:** "denoising hurts" (first result) was caused by the fragile detector; with our
-  detector the loss disappears.
+## Hold-out
 
-**Phase 2 — 1,999 records (10 runs, predictions written first).** The official comparison.
+- Expected score registered in `EXPECTED_SCORE.md` (commit `30f0bb4`) **before** the hold-out was downloaded.
+- 25 Nov: the hold-out download was cut off by a PhysioNet error after 46 of 120 records, so the
+  prediction step did not run then. Predicting it **once** with the frozen E14 model
+  (`python experiments/final.py predict --holdout C:/cm2013_data/ecg/holdout`), then committing
+  `predictions.csv`, is the next step. Nothing is changed or tuned afterwards.
 
-| Run | What it adds | macro-F1 | Verdict vs its reference |
-|---|---|---|---|
-| E00 | supplied baseline | 0.590 ± 0.041 | — |
-| E02 | our detector | 0.650 | real gain (+0.061) |
-| E03a | + rhythm features | 0.707 | real gain (+0.057) |
-| **E04** | **+ beat-shape features** | **0.747 ± 0.031** (κ 0.671, F1(N,A,O) 0.802) | **real gain (+0.040)** |
-| E05 | all 62 features | 0.739 | lower than E04 with more features |
-| E07a / E07b | boosting / SVM | 0.719 / 0.695 | no detectable difference |
-| E10 | denoise (revisit) | 0.711 | no detectable difference |
-| E13 | E04 + quality features (for Noisy) | 0.742 | no detectable difference |
-| E14 | E04 with boosting | 0.741 | no detectable difference |
+## Still to do
 
-- **Revision 2:** beat-shape features were "below the noise" on the small set but a **real gain**
-  with 1,999 records, so we put them back. Most of the gain was in Noisy (0.48 → 0.58).
-- 6 of 8 predictions fully right; the wrong ones are explained in `PREDICTIONS_full2000.md`.
-- **Current final pipeline (E04):** no filtering · our Pan–Tompkins detector · 43 features (base +
-  rhythm + beat shape) · random forest with class weights.
-
-## Running tonight
-
-All CinC-2017 training records except the hold-out (~8,400; ~280 Noisy instead of 59), the same 10
-experiments, tag `full8400`. Predictions are in `PREDICTIONS_full8400.md` (written before running).
-The key question: **does Noisy F1 rise clearly with more Noisy examples?** If boosting (E14) becomes a
-real gain, that would be Revision 3.
-
-## Next
-
-1. Read the `full8400` results, fill in the predictions file and `RESULTS.md`, decide the final model.
-2. `experiments/final.py expected` → commit `EXPECTED_SCORE.md` → `final.py predict` (hold-out, once)
-   → commit `predictions.csv`.
-3. Figures, report (≤ 20 p), slides, Q&A practice — every member must be able to explain every step.
+1. `predictions.csv`: predict once, commit, push.
+2. Slides: 6–8 slides in the course structure (lesson, what we changed, key decisions, results with
+   spread + confusion matrix, the revisited decision, leakage + class imbalance, limitations).
+3. Report (≤ 20 p): Introduction, Methods, Results, Discussion, References, Contributions.
+4. "Who did what" in `RESULTS.md`: Manfred and Miguela add their parts.
+5. Individual: critical-comparison essay vs T7, peer evaluation, reflection.
 
 ## Where things are
 
 | File | What |
 |---|---|
-| `RESULTS.md` | the graded log: every run, decisions, both revisions |
+| `RESULTS.md` | the graded log: every run, decisions, the three revisions, final numbers |
+| `EXPECTED_SCORE.md` | registered expected score (before the hold-out) |
 | `PREDICTIONS_full2000.md`, `PREDICTIONS_full8400.md` | predictions before each big run + reflection |
-| `PLAYBOOK.md` | deliverables, roles, schedule, report outline, Q&A questions, references |
-| `walkthrough/ecg_walkthrough.html` | each step with its reasoning, code and figures (open in a browser) |
+| `README.md` | install, the one command for the final numbers, where each stage lives |
 | `tracks/ecg_team.py` | our detector, features and classifiers |
 | `experiments/` | harness, experiment plan, figures, final model + hold-out |
-| `results/<tag>/` | raw results per run and `table.md` |
+| `results/full8400/` | final results and report figures |
+| `presentation/ecg_explainer.mp4` | explainer video |
+| `walkthrough/ecg_walkthrough.html` | each step with its reasoning, code and figures |

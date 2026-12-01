@@ -17,6 +17,34 @@ python -c "import numpy, scipy, sklearn; print(numpy.__version__, scipy.__versio
 # expect: 2.2.6 1.15.3 1.7.2
 ```
 
+## Final numbers — one entry point
+
+The reported final result (E14: macro-F1 0.756 ± 0.018 on 8,408 records, 25 record-grouped folds)
+is reproduced by one command, after downloading the training records (`get_data.py` below):
+
+```bash
+python experiments/run_experiments.py --data C:/cm2013_data/ecg/train_full --tag full8400 --only E14
+```
+
+It re-runs E14 and its reference E04, prints the summary and writes `results/full8400/`. The
+seed is fixed (0–4 for the five fold repeats, 0 for the models) and the package versions are
+pinned in `requirements-lock.txt`, so a re-run gives the same numbers. (Do not re-run
+`experiments/final.py`: it registered the expected score and predicted the hold-out, once.)
+
+The pipeline stages are separate methods in `tracks/ecg_team.py`:
+
+| Stage | Where |
+|---|---|
+| Preprocessing | `ECGTeamTrack.preprocess()` (none in the final pipeline) |
+| Features (incl. our Pan–Tompkins detector) | `ECGTeamTrack.extract_features()` |
+| Selection | `ECGTeamTrack.select_features()` (none in the final pipeline) |
+| Classification | `ECGTeamTrack.baseline()` (gradient boosting, balanced class weights) |
+| Inference | `write_submission()` in `experiments/final.py` |
+| Reporting | `experiments/harness.py` (25-fold metrics), `experiments/figures.py` |
+
+Everything that learns (scaler, selector, classifier) is fitted inside each training fold; split
+unit = record.
+
 ## Reproduce
 
 | Step | Command | Time |

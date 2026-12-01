@@ -13,34 +13,42 @@ changes, ≈ 0.01–0.02 here). Anything smaller is reported as *no detectable d
 at a time; a change is kept only on a *real gain*, otherwise we keep the simpler option. The short
 list `FINAL_SET` (8 configurations) is then re-run once on the large training set.
 
+**How to read the log (course rules of 2026-11-26).** "Better than current best?" compares each change
+with the pipeline we had adopted at that point — the last row marked **kept** — never with a rejected
+row (where a row was run against something else for a specific question, both comparisons are given).
+"Kept" means adopted into the pipeline for the next steps; every change that did not help is logged as
+*not kept … reverted*. Rows that share a commit hash were run side by side from that commit: the row id
+(E00, E02, …) is the configuration's id in `PLAN` in `experiments/run_experiments.py`, its raw per-fold
+results are in `results/<tag>/<id>.json`, and `--only <id>` re-runs it (its reference runs too).
+
 ## Iteration log — development set (431 records: N 238 · A 40 · O 113 · ~ 40)
 
 The supplied subset in `data_cache/`, which contains no hold-out records (checked). Earlier
 iterations stay on this set (allowed by the course); the final comparison is re-run on ≥ 2,000 records.
 
-| # | Date | What changed & why | Primary metric with spread | Better than reference? | If not — why kept | Commit |
+| # | Date | What changed & why | Primary metric with spread | Better than current best? | Kept? If not better: why kept, or "reverted" | Commit |
 |---|---|---|---|---|---|---|
-| E00 | 2026-11-18 | supplied baseline unchanged (11 features, RF, class weights) — the floor | macro-F1 0.634 (sd 0.071, range 0.45–0.81 across 25 record-grouped folds); κ 0.506; F1 N/A/O/~ 0.82/0.62/0.52/0.58 | — (baseline) |  | `8285397` |
-| E01a | 2026-11-18 | 0.5–40 Hz band-pass + 50 Hz notch: removes wander/hum, may blunt the QRS | macro-F1 0.625 (sd 0.067, range 0.42–0.77 across 25 record-grouped folds); κ 0.493; F1 N/A/O/~ 0.81/0.59/0.51/0.58 | vs E00: Δ -0.008, 10/25 folds — **no detectable difference** |  | `8285397` |
-| E01b | 2026-11-18 | db4 wavelet denoising: removes transients without a fixed band | macro-F1 0.638 (sd 0.068, range 0.46–0.80 across 25 record-grouped folds); κ 0.521; F1 N/A/O/~ 0.82/0.62/0.55/0.56 | vs E00: Δ +0.004, 12/25 folds — **no detectable difference** |  | `8285397` |
-| E01c | 2026-11-18 | per-noise-type denoise (median → high-pass 0.5 Hz → notch) | macro-F1 0.605 (sd 0.068, range 0.39–0.73 across 25 record-grouped folds); κ 0.480; F1 N/A/O/~ 0.81/0.56/0.51/0.54 | vs E00: Δ -0.029, 6/25 folds — **real loss** |  | `8285397` |
-| E02 | 2026-11-18 | Pan–Tompkins with adaptive thresholds + search-back instead of one global 30 % threshold | macro-F1 0.668 (sd 0.049, range 0.58–0.78 across 25 record-grouped folds); κ 0.560; F1 N/A/O/~ 0.84/0.57/0.55/0.71 | vs E00: Δ +0.035, 18/25 folds — **real gain** |  | `8285397` |
-| E03a | 2026-11-18 | +21 rhythm features (Poincaré, sample entropy/COSEn, Lorenz plot, ΔRR autocorrelation) | macro-F1 0.770 (sd 0.057, range 0.66–0.86 across 25 record-grouped folds); κ 0.675; F1 N/A/O/~ 0.87/0.78/0.68/0.75 | vs E02: Δ +0.101, 25/25 folds — **real gain** |  | `8285397` |
-| E03b | 2026-11-18 | +11 morphology features (template correlation, QRS width, P wave, QRST-cancelled atrial activity) | macro-F1 0.719 (sd 0.059, range 0.62–0.83 across 25 record-grouped folds); κ 0.605; F1 N/A/O/~ 0.85/0.64/0.59/0.79 | vs E02: Δ +0.051, 22/25 folds — **real gain** |  | `8285397` |
-| E03c | 2026-11-18 | +9 signal-quality indices (bSQI detector agreement, spectral entropy, clipping, RMS bursts) | macro-F1 0.677 (sd 0.043, range 0.60–0.79 across 25 record-grouped folds); κ 0.567; F1 N/A/O/~ 0.84/0.58/0.57/0.72 | vs E02: Δ +0.009, 12/25 folds — **no detectable difference** |  | `8285397` |
-| E03d | 2026-11-18 | +7 db4 wavelet sub-band energies (second feature domain) | macro-F1 0.646 (sd 0.046, range 0.55–0.74 across 25 record-grouped folds); κ 0.529; F1 N/A/O/~ 0.83/0.56/0.52/0.67 | vs E02: Δ -0.023, 9/25 folds — **real loss** |  | `8285397` |
-| E03e | 2026-11-18 | +3 Hilbert-envelope periodicity features (rhythm regularity without a beat detector) | macro-F1 0.669 (sd 0.050, range 0.57–0.78 across 25 record-grouped folds); κ 0.553; F1 N/A/O/~ 0.84/0.60/0.53/0.71 | vs E02: Δ +0.001, 11/25 folds — **no detectable difference** |  | `8285397` |
-| E04 | 2026-11-18 | morphology on top of the rhythm features | macro-F1 0.777 (sd 0.046, range 0.68–0.85 across 25 record-grouped folds); κ 0.684; F1 N/A/O/~ 0.87/0.75/0.70/0.79 | vs E03a: Δ +0.008, 13/25 folds — **no detectable difference** |  | `8285397` |
-| E05 | 2026-11-18 | every feature group together (62 features) | macro-F1 0.780 (sd 0.045, range 0.69–0.85 across 25 record-grouped folds); κ 0.690; F1 N/A/O/~ 0.88/0.75/0.70/0.80 | vs E03a: Δ +0.011, 15/25 folds — **no detectable difference** |  | `8285397` |
-| E06 | 2026-11-18 | parametric AR spectrum instead of Welch for the band-power features | macro-F1 0.766 (sd 0.053, range 0.67–0.87 across 25 record-grouped folds); κ 0.671; F1 N/A/O/~ 0.87/0.78/0.68/0.74 | vs E03a: Δ -0.004, 10/25 folds — **no detectable difference** |  | `8285397` |
-| E07a | 2026-11-18 | gradient boosting instead of random forest | macro-F1 0.764 (sd 0.059, range 0.65–0.90 across 25 record-grouped folds); κ 0.664; F1 N/A/O/~ 0.86/0.79/0.68/0.73 | vs E03a: Δ -0.006, 12/25 folds — **no detectable difference** |  | `8285397` |
-| E07b | 2026-11-18 | RBF-SVM (scaled) instead of random forest | macro-F1 0.761 (sd 0.048, range 0.68–0.84 across 25 record-grouped folds); κ 0.676; F1 N/A/O/~ 0.86/0.77/0.72/0.70 | vs E03a: Δ -0.009, 10/25 folds — **no detectable difference** |  | `8285397` |
-| E08a | 2026-11-18 | no class weights: does the minority-class handling matter? | macro-F1 0.761 (sd 0.058, range 0.65–0.86 across 25 record-grouped folds); κ 0.665; F1 N/A/O/~ 0.87/0.76/0.68/0.74 | vs E03a: Δ -0.008, 9/25 folds — **no detectable difference** |  | `8285397` |
-| E08b | 2026-11-18 | SMOTE inside the fold instead of class weights | macro-F1 0.772 (sd 0.056, range 0.67–0.88 across 25 record-grouped folds); κ 0.684; F1 N/A/O/~ 0.87/0.76/0.71/0.75 | vs E03a: Δ +0.002, 13/25 folds — **no detectable difference** |  | `8285397` |
-| E09 | 2026-11-18 | keep the 25 most informative of 62 features (fit inside each fold) | macro-F1 0.766 (sd 0.044, range 0.67–0.84 across 25 record-grouped folds); κ 0.671; F1 N/A/O/~ 0.87/0.76/0.69/0.75 | vs E05: Δ -0.014, 7/25 folds — **no detectable difference** |  | `8285397` |
-| E10 | 2026-11-18 | REVISIT E01c: is denoising still harmful once the detector is robust? | macro-F1 0.766 (sd 0.058, range 0.65–0.86 across 25 record-grouped folds); κ 0.672; F1 N/A/O/~ 0.87/0.77/0.68/0.75 | vs E03a: Δ -0.003, 13/25 folds — **no detectable difference** |  | `8285397` |
-| E11 | 2026-11-18 | REVISIT: denoise for rhythm, but quality features from the raw strip | macro-F1 0.774 (sd 0.052, range 0.69–0.87 across 25 record-grouped folds); κ 0.680; F1 N/A/O/~ 0.87/0.78/0.68/0.77 | vs E10: Δ +0.008, 15/25 folds — **no detectable difference** |  | `8285397` |
-| E12 | 2026-11-18 | REVISIT E02: the rhythm features with the supplied detector — how much rests on R-peaks? | macro-F1 0.650 (sd 0.069, range 0.50–0.75 across 25 record-grouped folds); κ 0.531; F1 N/A/O/~ 0.81/0.69/0.57/0.52 | vs E03a: Δ -0.119, 2/25 folds — **real loss** |  | `8285397` |
+| E00 | 2026-11-18 | supplied baseline unchanged (11 features, RF, class weights) — the floor | macro-F1 0.634 (sd 0.071, range 0.45–0.81 across 25 record-grouped folds); κ 0.506; F1 N/A/O/~ 0.82/0.62/0.52/0.58 | — (baseline) | — (the floor; current best) | `8285397` |
+| E01a | 2026-11-18 | 0.5–40 Hz band-pass + 50 Hz notch: removes wander/hum, may blunt the QRS | macro-F1 0.625 (sd 0.067, range 0.42–0.77 across 25 record-grouped folds); κ 0.493; F1 N/A/O/~ 0.81/0.59/0.51/0.58 | no — vs E00: Δ -0.008, 10/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `8285397` |
+| E01b | 2026-11-18 | db4 wavelet denoising: removes transients without a fixed band | macro-F1 0.638 (sd 0.068, range 0.46–0.80 across 25 record-grouped folds); κ 0.521; F1 N/A/O/~ 0.82/0.62/0.55/0.56 | no — vs E00: Δ +0.004, 12/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `8285397` |
+| E01c | 2026-11-18 | per-noise-type denoise (median → high-pass 0.5 Hz → notch) | macro-F1 0.605 (sd 0.068, range 0.39–0.73 across 25 record-grouped folds); κ 0.480; F1 N/A/O/~ 0.81/0.56/0.51/0.54 | no — vs E00: Δ -0.029, 6/25 folds, **real loss** | not kept: real loss — reverted (revisited in E10, Revision 1) | `8285397` |
+| E02 | 2026-11-18 | Pan–Tompkins with adaptive thresholds + search-back instead of one global 30 % threshold | macro-F1 0.668 (sd 0.049, range 0.58–0.78 across 25 record-grouped folds); κ 0.560; F1 N/A/O/~ 0.84/0.57/0.55/0.71 | **yes** — vs E00: Δ +0.035, 18/25 folds, **real gain** | **kept** → new current best | `8285397` |
+| E03a | 2026-11-18 | +21 rhythm features (Poincaré, sample entropy/COSEn, Lorenz plot, ΔRR autocorrelation) | macro-F1 0.770 (sd 0.057, range 0.66–0.86 across 25 record-grouped folds); κ 0.675; F1 N/A/O/~ 0.87/0.78/0.68/0.75 | **yes** — vs E02: Δ +0.101, 25/25 folds, **real gain** | **kept** → new current best | `8285397` |
+| E03b | 2026-11-18 | +11 morphology features (template correlation, QRS width, P wave, QRST-cancelled atrial activity) | macro-F1 0.719 (sd 0.059, range 0.62–0.83 across 25 record-grouped folds); κ 0.605; F1 N/A/O/~ 0.85/0.64/0.59/0.79 | yes — vs E02: Δ +0.051, 22/25 folds, **real gain** | not kept on its own: E03a gained twice as much; morphology re-tested on top of E03a as E04 | `8285397` |
+| E03c | 2026-11-18 | +9 signal-quality indices (bSQI detector agreement, spectral entropy, clipping, RMS bursts) | macro-F1 0.677 (sd 0.043, range 0.60–0.79 across 25 record-grouped folds); κ 0.567; F1 N/A/O/~ 0.84/0.58/0.57/0.72 | no — vs E02: Δ +0.009, 12/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `8285397` |
+| E03d | 2026-11-18 | +7 db4 wavelet sub-band energies (second feature domain) | macro-F1 0.646 (sd 0.046, range 0.55–0.74 across 25 record-grouped folds); κ 0.529; F1 N/A/O/~ 0.83/0.56/0.52/0.67 | no — vs E02: Δ -0.023, 9/25 folds, **real loss** | not kept: real loss — reverted | `8285397` |
+| E03e | 2026-11-18 | +3 Hilbert-envelope periodicity features (rhythm regularity without a beat detector) | macro-F1 0.669 (sd 0.050, range 0.57–0.78 across 25 record-grouped folds); κ 0.553; F1 N/A/O/~ 0.84/0.60/0.53/0.71 | no — vs E02: Δ +0.001, 11/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `8285397` |
+| E04 | 2026-11-18 | morphology on top of the rhythm features | macro-F1 0.777 (sd 0.046, range 0.68–0.85 across 25 record-grouped folds); κ 0.684; F1 N/A/O/~ 0.87/0.75/0.70/0.79 | no — vs E03a: Δ +0.008, 13/25 folds, no detectable difference | not kept on 431 records: within the spread — reverted; re-tested on 1,999 records and kept there (Revision 2) | `8285397` |
+| E05 | 2026-11-18 | every feature group together (62 features) | macro-F1 0.780 (sd 0.045, range 0.69–0.85 across 25 record-grouped folds); κ 0.690; F1 N/A/O/~ 0.88/0.75/0.70/0.80 | no — vs E03a: Δ +0.011, 15/25 folds, no detectable difference | not kept: within the spread, 41 extra features — reverted | `8285397` |
+| E06 | 2026-11-18 | parametric AR spectrum instead of Welch for the band-power features | macro-F1 0.766 (sd 0.053, range 0.67–0.87 across 25 record-grouped folds); κ 0.671; F1 N/A/O/~ 0.87/0.78/0.68/0.74 | no — vs E03a: Δ -0.004, 10/25 folds, no detectable difference | not kept: Welch stays — reverted | `8285397` |
+| E07a | 2026-11-18 | gradient boosting instead of random forest | macro-F1 0.764 (sd 0.059, range 0.65–0.90 across 25 record-grouped folds); κ 0.664; F1 N/A/O/~ 0.86/0.79/0.68/0.73 | no — vs E03a: Δ -0.006, 12/25 folds, no detectable difference | not kept: random forest stays — reverted (re-tested on 8,408 records, Revision 3) | `8285397` |
+| E07b | 2026-11-18 | RBF-SVM (scaled) instead of random forest | macro-F1 0.761 (sd 0.048, range 0.68–0.84 across 25 record-grouped folds); κ 0.676; F1 N/A/O/~ 0.86/0.77/0.72/0.70 | no — vs E03a: Δ -0.009, 10/25 folds, no detectable difference | not kept: random forest stays — reverted | `8285397` |
+| E08a | 2026-11-18 | no class weights: does the minority-class handling matter? | macro-F1 0.761 (sd 0.058, range 0.65–0.86 across 25 record-grouped folds); κ 0.665; F1 N/A/O/~ 0.87/0.76/0.68/0.74 | no — vs E03a: Δ -0.008, 9/25 folds, no detectable difference | not kept: class weights stay — reverted | `8285397` |
+| E08b | 2026-11-18 | SMOTE inside the fold instead of class weights | macro-F1 0.772 (sd 0.056, range 0.67–0.88 across 25 record-grouped folds); κ 0.684; F1 N/A/O/~ 0.87/0.76/0.71/0.75 | no — vs E03a: Δ +0.002, 13/25 folds, no detectable difference | not kept: class weights stay, no synthetic records — reverted | `8285397` |
+| E09 | 2026-11-18 | keep the 25 most informative of 62 features (fit inside each fold) | macro-F1 0.766 (sd 0.044, range 0.67–0.84 across 25 record-grouped folds); κ 0.671; F1 N/A/O/~ 0.87/0.76/0.69/0.75 | no — vs E03a (current best): Δ -0.003, 12/25 folds, no detectable difference (vs E05, the 62 features it selects from: Δ -0.014, 7/25) | not kept: no selection stage — reverted | `8285397` |
+| E10 | 2026-11-18 | REVISIT E01c: is denoising still harmful once the detector is robust? | macro-F1 0.766 (sd 0.058, range 0.65–0.86 across 25 record-grouped folds); κ 0.672; F1 N/A/O/~ 0.87/0.77/0.68/0.75 | no — vs E03a: Δ -0.003, 13/25 folds, no detectable difference | not kept: preprocessing stays off — but E01c's "real loss" disappears (Revision 1) | `8285397` |
+| E11 | 2026-11-18 | REVISIT: denoise for rhythm, but quality features from the raw strip | macro-F1 0.774 (sd 0.052, range 0.69–0.87 across 25 record-grouped folds); κ 0.680; F1 N/A/O/~ 0.87/0.78/0.68/0.77 | no — vs E03a (current best): Δ +0.005, 16/25 folds, no detectable difference (vs E10: Δ +0.008, 15/25) | not kept: no improvement, within the spread — reverted | `8285397` |
+| E12 | 2026-11-18 | REVISIT E02: the rhythm features with the supplied detector — how much rests on R-peaks? | macro-F1 0.650 (sd 0.069, range 0.50–0.75 across 25 record-grouped folds); κ 0.531; F1 N/A/O/~ 0.81/0.69/0.57/0.52 | no — vs E03a: Δ -0.119, 2/25 folds, **real loss** | not kept: diagnostic run — shows the rhythm features depend on our detector (confirms E02) | `8285397` |
 
 **Kept after the development set** (later revised on the full data, see Revision 2)**:** E02 (our Pan–Tompkins) and E03a (rhythm features). Everything else
 was *no detectable difference* or a *real loss* on 431 records, so we kept the simpler pipeline
@@ -53,23 +61,23 @@ Records used: **1,999** (N 1200 · A 173 · O 567 · ~ 59), downloaded with `get
 into `C:/cm2013_data/ecg/train`, hold-out excluded. Predictions for every run were written before running (`PREDICTIONS_full2000.md`). Predictions were written before each run (18–19 Nov), but the prediction files only reached git on 25 Nov, so the git history does not itself prove the order. Same harness, same rule.
 Note: numbers are not comparable with the dev-set rows (different data; Noisy falls from 9 % to 3 %).
 
-| # | Date | What changed & why | Primary metric with spread | Better than reference? | If not — why kept | Commit |
+| # | Date | What changed & why | Primary metric with spread | Better than current best? | Kept? If not better: why kept, or "reverted" | Commit |
 |---|---|---|---|---|---|---|
-| E00 | 2026-11-18 | supplied baseline unchanged — the floor on the large set | macro-F1 0.590 (sd 0.041 across 25 record-grouped folds); κ 0.484; F1(N,A,O) 0.662; F1 N/A/O/~ 0.83/0.60/0.56/0.37 | — (baseline) |  | `07f7809` |
-| E02 | 2026-11-18 | our Pan–Tompkins detector | macro-F1 0.650 (sd 0.040); κ 0.557; F1(N,A,O) 0.701; F1 N/A/O/~ 0.86/0.64/0.60/0.50 | vs E00: Δ +0.061, 24/25 folds — **real gain** |  | `07f7809` |
-| E03a | 2026-11-18 | +21 rhythm features | macro-F1 0.707 (sd 0.041); κ 0.647; F1(N,A,O) 0.784; F1 N/A/O/~ 0.88/0.78/0.69/0.48 | vs E02: Δ +0.057, 22/25 folds — **real gain** |  | `07f7809` |
-| E04 | 2026-11-18 | +11 morphology features on top of the rhythm features | macro-F1 0.747 (sd 0.031); κ 0.671; F1(N,A,O) 0.802; F1 N/A/O/~ 0.89/0.81/0.71/0.58 | vs E03a: Δ +0.040, 21/25 folds — **real gain** | **kept → new final pipeline** (Revision 2) | `07f7809` |
-| E05 | 2026-11-18 | every feature group (62) | macro-F1 0.739 (sd 0.037); κ 0.675; F1(N,A,O) 0.803; F1 N/A/O/~ 0.89/0.80/0.72/0.55 | vs E03a: Δ +0.032, 21/25 folds — **real gain** | not kept: 19 more features and a lower mean than E04 | `07f7809` |
-| E07a | 2026-11-18 | gradient boosting instead of RF | macro-F1 0.719 (sd 0.032); κ 0.647; F1(N,A,O) 0.783; F1 N/A/O/~ 0.87/0.78/0.70/0.53 | vs E03a: Δ +0.012, 13/25 folds — **no detectable difference** | kept RF (simpler, supplied) | `07f7809` |
-| E07b | 2026-11-18 | RBF-SVM instead of RF | macro-F1 0.695 (sd 0.032); κ 0.644; F1(N,A,O) 0.781; F1 N/A/O/~ 0.87/0.76/0.71/0.44 | vs E03a: Δ −0.012, 7/25 folds — **no detectable difference** | kept RF | `07f7809` |
-| E10 | 2026-11-18 | REVISIT: denoise (median → high-pass → notch) with the robust detector | macro-F1 0.711 (sd 0.040); κ 0.651; F1(N,A,O) 0.788; F1 N/A/O/~ 0.88/0.79/0.70/0.48 | vs E03a: Δ +0.004, 13/25 folds — **no detectable difference** | confirms Revision 1 on the large set; preprocessing stays off | `07f7809` |
+| E00 | 2026-11-18 | supplied baseline unchanged — the floor on the large set | macro-F1 0.590 (sd 0.041 across 25 record-grouped folds); κ 0.484; F1(N,A,O) 0.662; F1 N/A/O/~ 0.83/0.60/0.56/0.37 | — (baseline) | — (the floor) | `07f7809` |
+| E02 | 2026-11-18 | our Pan–Tompkins detector | macro-F1 0.650 (sd 0.040); κ 0.557; F1(N,A,O) 0.701; F1 N/A/O/~ 0.86/0.64/0.60/0.50 | **yes** — vs E00: Δ +0.061, 24/25 folds, **real gain** | **kept** → new current best | `07f7809` |
+| E03a | 2026-11-18 | +21 rhythm features | macro-F1 0.707 (sd 0.041); κ 0.647; F1(N,A,O) 0.784; F1 N/A/O/~ 0.88/0.78/0.69/0.48 | **yes** — vs E02: Δ +0.057, 22/25 folds, **real gain** | **kept** → new current best | `07f7809` |
+| E04 | 2026-11-18 | +11 morphology features on top of the rhythm features | macro-F1 0.747 (sd 0.031); κ 0.671; F1(N,A,O) 0.802; F1 N/A/O/~ 0.89/0.81/0.71/0.58 | **yes** — vs E03a: Δ +0.040, 21/25 folds, **real gain** | **kept** → new current best (Revision 2) | `07f7809` |
+| E05 | 2026-11-18 | every feature group (62) | macro-F1 0.739 (sd 0.037); κ 0.675; F1(N,A,O) 0.803; F1 N/A/O/~ 0.89/0.80/0.72/0.55 | no — vs E04 (current best): Δ -0.008, 9/25 folds, **real loss** (vs E03a: Δ +0.032, 21/25) | not kept: lower than E04 with 19 more features — reverted | `07f7809` |
+| E07a | 2026-11-18 | gradient boosting instead of RF | macro-F1 0.719 (sd 0.032); κ 0.647; F1(N,A,O) 0.783; F1 N/A/O/~ 0.87/0.78/0.70/0.53 | no — vs E03a: Δ +0.012, 13/25 folds, no detectable difference | not kept: random forest stays — reverted | `07f7809` |
+| E07b | 2026-11-18 | RBF-SVM instead of RF | macro-F1 0.695 (sd 0.032); κ 0.644; F1(N,A,O) 0.781; F1 N/A/O/~ 0.87/0.76/0.71/0.44 | no — vs E03a: Δ −0.012, 7/25 folds, no detectable difference | not kept: random forest stays — reverted | `07f7809` |
+| E10 | 2026-11-18 | REVISIT: denoise (median → high-pass → notch) with the robust detector | macro-F1 0.711 (sd 0.040); κ 0.651; F1(N,A,O) 0.788; F1 N/A/O/~ 0.88/0.79/0.70/0.48 | no — vs E03a: Δ +0.004, 13/25 folds, no detectable difference | not kept: preprocessing stays off (confirms Revision 1 on the large set) — reverted | `07f7809` |
 
 **Round 2 (targeting Noisy, predictions written before running):** neither change helped → pipeline frozen at **E04**.
 
-| # | Date | What changed & why | Primary metric with spread | Better than reference? | If not — why kept | Commit |
+| # | Date | What changed & why | Primary metric with spread | Better than current best? | Kept? If not better: why kept, or "reverted" | Commit |
 |---|---|---|---|---|---|---|
-| E13 | 2026-11-18 | +9 signal-quality indices on top of E04, aimed at Noisy | macro-F1 0.742 (sd 0.035); κ 0.679; F1(N,A,O) 0.805; F1 N/A/O/~ 0.89/0.81/0.72/0.55 | vs E04: Δ −0.005, 12/25 folds — **no detectable difference** | not kept: redundant with E04's template correlation; Noisy is data-limited (59 records) | `3449ce5` |
-| E14 | 2026-11-18 | gradient boosting on the E04 features | macro-F1 0.741 (sd 0.034); κ 0.675; F1(N,A,O) 0.803; F1 N/A/O/~ 0.88/0.80/0.72/0.55 | vs E04: Δ −0.007, 10/25 folds — **no detectable difference** | kept RF | `3449ce5` |
+| E13 | 2026-11-18 | +9 signal-quality indices on top of E04, aimed at Noisy | macro-F1 0.742 (sd 0.035); κ 0.679; F1(N,A,O) 0.805; F1 N/A/O/~ 0.89/0.81/0.72/0.55 | no — vs E04: Δ −0.005, 12/25 folds, no detectable difference | not kept: redundant with E04's template correlation — reverted. (Our guess "Noisy is data-limited" was later falsified on 8,408 records) | `3449ce5` |
+| E14 | 2026-11-18 | gradient boosting on the E04 features | macro-F1 0.741 (sd 0.034); κ 0.675; F1(N,A,O) 0.803; F1 N/A/O/~ 0.88/0.80/0.72/0.55 | no — vs E04: Δ −0.007, 10/25 folds, no detectable difference | not kept on 1,999 records: random forest stays — reverted; re-tested on 8,408 records and kept there (Revision 3) | `3449ce5` |
 
 ## Iteration log — all training records (8,408)
 
@@ -79,19 +87,19 @@ diagnosed it as data-limited and changed one thing: the amount of data. Records 
 `get_data.py --subset 8528` into `C:/cm2013_data/ecg/train_full`. Predictions written
 before running (`PREDICTIONS_full8400.md`). Same harness, same rule, same 10 configurations.
 
-| # | Date | What changed & why | Primary metric with spread | Better than reference? | If not — why kept | Commit |
+| # | Date | What changed & why | Primary metric with spread | Better than current best? | Kept? If not better: why kept, or "reverted" | Commit |
 |---|---|---|---|---|---|---|
-| E00 | 2026-11-19 | supplied baseline unchanged | macro-F1 0.614 (sd 0.020); κ 0.529; F1(N,A,O) 0.695; F1 N/A/O/~ 0.85/0.64/0.59/0.37 | — (baseline) |  | `b009d3f` |
-| E02 | 2026-11-19 | our Pan–Tompkins detector | macro-F1 0.674 (sd 0.015); κ 0.599; F1(N,A,O) 0.732; F1 N/A/O/~ 0.88/0.68/0.64/0.50 | vs E00: Δ +0.061, 25/25 — **real gain** |  | `b009d3f` |
-| E03a | 2026-11-19 | +21 rhythm features | macro-F1 0.712 (sd 0.017); κ 0.657; F1(N,A,O) 0.786; F1 N/A/O/~ 0.89/0.77/0.70/0.49 | vs E02: Δ +0.037, 25/25 — **real gain** |  | `b009d3f` |
-| E04 | 2026-11-19 | +11 morphology features | macro-F1 0.744 (sd 0.017); κ 0.678; F1(N,A,O) 0.801; F1 N/A/O/~ 0.89/0.80/0.71/0.57 | vs E03a: Δ +0.032, 25/25 — **real gain** |  | `b009d3f` |
-| E05 | 2026-11-19 | every feature group (62) | macro-F1 0.745 (sd 0.019); κ 0.680; F1(N,A,O) 0.803; F1 N/A/O/~ 0.89/0.80/0.71/0.57 | vs E03a: Δ +0.033, 25/25 — **real gain** | not kept: same as E04 with 19 more features | `b009d3f` |
-| E07a | 2026-11-19 | gradient boosting on E03a features | macro-F1 0.716 (sd 0.019); κ 0.657; F1(N,A,O) 0.781; F1 N/A/O/~ 0.88/0.76/0.70/0.52 | vs E03a: Δ +0.004, 18/25 — **no detectable difference** |  | `b009d3f` |
-| E07b | 2026-11-19 | RBF-SVM on E03a features | macro-F1 0.681 (sd 0.022); κ 0.631; F1(N,A,O) 0.761; F1 N/A/O/~ 0.87/0.72/0.69/0.44 | vs E03a: Δ −0.030, 1/25 — **real loss** | rejected | `b009d3f` |
-| E10 | 2026-11-19 | REVISIT: denoise with the robust detector | macro-F1 0.712 (sd 0.019); κ 0.656; F1(N,A,O) 0.785; F1 N/A/O/~ 0.89/0.77/0.70/0.49 | vs E03a: Δ +0.000, 12/25 — **no detectable difference** | preprocessing stays off | `b009d3f` |
-| E13 | 2026-11-19 | E04 + 9 signal-quality indices | macro-F1 0.745 (sd 0.019); κ 0.681; F1(N,A,O) 0.803; F1 N/A/O/~ 0.90/0.80/0.72/0.57 | vs E04: Δ +0.001, 17/25 — **no detectable difference** | not kept | `b009d3f` |
-| E14 | 2026-11-19 | gradient boosting on the E04 features | macro-F1 **0.756 (sd 0.018)**; κ 0.688; F1(N,A,O) 0.807; F1 N/A/O/~ 0.89/0.80/0.73/0.60 | vs E04: Δ +0.012, 20/25 — **real gain** | **kept → final pipeline** (Revision 3) | `b009d3f` |
-| E15 | 2026-11-25 | +7 beat-by-beat ectopy features (abnormal/premature beats, 2nd template, QRS width, P→R) on top of E14, aimed at Other (literature: Teijeiro 2017 criteria, Andreotti 2017 two-template beat classes) | macro-F1 0.760 (sd 0.020); κ 0.695; F1(N,A,O) 0.812; F1 N/A/O/~ 0.89/0.81/0.74/0.60 | vs E14: Δ +0.004, 16/25 folds — **no detectable difference** | not kept: right direction for Other/AF, but the gain is at the noise level; pipeline frozen at E14 | `fa6f47c` |
+| E00 | 2026-11-19 | supplied baseline unchanged | macro-F1 0.614 (sd 0.020); κ 0.529; F1(N,A,O) 0.695; F1 N/A/O/~ 0.85/0.64/0.59/0.37 | — (baseline) | — (the floor) | `b009d3f` |
+| E02 | 2026-11-19 | our Pan–Tompkins detector | macro-F1 0.674 (sd 0.015); κ 0.599; F1(N,A,O) 0.732; F1 N/A/O/~ 0.88/0.68/0.64/0.50 | **yes** — vs E00: Δ +0.061, 25/25 folds, **real gain** | **kept** → new current best | `b009d3f` |
+| E03a | 2026-11-19 | +21 rhythm features | macro-F1 0.712 (sd 0.017); κ 0.657; F1(N,A,O) 0.786; F1 N/A/O/~ 0.89/0.77/0.70/0.49 | **yes** — vs E02: Δ +0.037, 25/25 folds, **real gain** | **kept** → new current best | `b009d3f` |
+| E04 | 2026-11-19 | +11 morphology features | macro-F1 0.744 (sd 0.017); κ 0.678; F1(N,A,O) 0.801; F1 N/A/O/~ 0.89/0.80/0.71/0.57 | **yes** — vs E03a: Δ +0.032, 25/25 folds, **real gain** | **kept** → new current best | `b009d3f` |
+| E05 | 2026-11-19 | every feature group (62) | macro-F1 0.745 (sd 0.019); κ 0.680; F1(N,A,O) 0.803; F1 N/A/O/~ 0.89/0.80/0.71/0.57 | no — vs E04 (current best): Δ +0.001, 12/25 folds, no detectable difference (vs E03a: Δ +0.033, 25/25) | not kept: same score as E04 with 19 more features — reverted | `b009d3f` |
+| E07a | 2026-11-19 | gradient boosting on E03a features | macro-F1 0.716 (sd 0.019); κ 0.657; F1(N,A,O) 0.781; F1 N/A/O/~ 0.88/0.76/0.70/0.52 | no — vs E03a: Δ +0.004, 18/25 folds, no detectable difference | not kept on E03a features — boosting re-tested on the E04 features as E14 | `b009d3f` |
+| E07b | 2026-11-19 | RBF-SVM on E03a features | macro-F1 0.681 (sd 0.022); κ 0.631; F1(N,A,O) 0.761; F1 N/A/O/~ 0.87/0.72/0.69/0.44 | no — vs E03a: Δ −0.030, 1/25 folds, **real loss** | not kept: real loss — reverted | `b009d3f` |
+| E10 | 2026-11-19 | REVISIT: denoise with the robust detector | macro-F1 0.712 (sd 0.019); κ 0.656; F1(N,A,O) 0.785; F1 N/A/O/~ 0.89/0.77/0.70/0.49 | no — vs E03a: Δ +0.000, 12/25 folds, no detectable difference | not kept: preprocessing stays off — reverted | `b009d3f` |
+| E13 | 2026-11-19 | E04 + 9 signal-quality indices | macro-F1 0.745 (sd 0.019); κ 0.681; F1(N,A,O) 0.803; F1 N/A/O/~ 0.90/0.80/0.72/0.57 | no — vs E04: Δ +0.001, 17/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `b009d3f` |
+| E14 | 2026-11-19 | gradient boosting on the E04 features | macro-F1 **0.756 (sd 0.018)**; κ 0.688; F1(N,A,O) 0.807; F1 N/A/O/~ 0.89/0.80/0.73/0.60 | **yes** — vs E04: Δ +0.012, 20/25 folds, **real gain** | **kept → final pipeline** (Revision 3) | `b009d3f` |
+| E15 | 2026-11-25 | +7 beat-by-beat ectopy features (abnormal/premature beats, 2nd template, QRS width, P→R) on top of E14, aimed at Other (literature: Teijeiro 2017 criteria, Andreotti 2017 two-template beat classes) | macro-F1 0.760 (sd 0.020); κ 0.695; F1(N,A,O) 0.812; F1 N/A/O/~ 0.89/0.81/0.74/0.60 | no — vs E14: Δ +0.004, 16/25 folds, no detectable difference | not kept: right direction for Other/AF, but within the spread — reverted; pipeline frozen at E14 | `fa6f47c` |
 
 **Round 2 on all data (2026-11-25):** E15 targeted the largest remaining error (Other → Normal) with beat-level ectopy features: no detectable difference → **frozen at E14**.
 
@@ -132,14 +140,18 @@ made boosting's +0.012 detectable.
 | dev set |  | preprocessing + QRS detection (E01, E02, E10–E12) |  |
 | dev set |  | features (E03–E05) |  |
 
-## Final numbers (fill in once, at the end)
+## Final numbers
+
+Final pipeline = **E14** (`FINAL_CFG` in `experiments/final.py`, final-model commit `ebc203d`), trained
+on all 8,408 training records. Reproduce the row with
+`python experiments/run_experiments.py --data C:/cm2013_data/ecg/train_full --tag full8400 --only E14`.
 
 | | Value | Under what split |
 |---|---|---|
-| Primary metric, development (mean + spread) |  | record, 25 folds |
-| Secondary metrics (κ / per-class F1 / F1(N,A,O)) |  |  |
-| Held-out set — **scored once, never tuned against** | reported back by the instructor |  |
-| Supplied baseline, same harness |  |  |
+| Primary metric, development (mean + spread) | macro-F1 **0.756** (sd 0.018) | record, 5-fold StratifiedGroupKFold × 5 seeds = 25 folds, 8,408 records |
+| Secondary metrics (κ / per-class F1 / F1(N,A,O)) | κ 0.688 ± 0.016 · F1 N/A/O/~ 0.89 / 0.80 / 0.73 / 0.60 · F1(N,A,O) 0.807 ± 0.013 · course `evaluate()` 0.758 ± 0.016 | same |
+| Held-out set — **scored once, never tuned against** | reported back by the instructor (expected score registered in `EXPECTED_SCORE.md`, commit `30f0bb4`, before the hold-out was downloaded) | 120 hold-out records, 30 per class |
+| Supplied baseline, same harness | macro-F1 0.614 (sd 0.020) · κ 0.529 · F1(N,A,O) 0.695 | same 25 folds, 8,408 records |
 | Yardstick | CinC-2017 winners F1(N,A,O) ≈ 0.83 (Clifford et al. 2017) | hidden test set, 3-class score |
 | **Configurations compared** | 21 on the dev set (431) + 10 on 1,999 records + 11 on 8,408 records = 42 | dev set / short lists on the larger sets |
-| How option comparison was kept separate from final reporting | comparison budget fixed in advance; final short list re-run on the larger set |  |
+| How option comparison was kept separate from final reporting | comparison budget and verdict rule fixed in advance; predictions written before each large run; the hold-out was never used to choose between models | |
