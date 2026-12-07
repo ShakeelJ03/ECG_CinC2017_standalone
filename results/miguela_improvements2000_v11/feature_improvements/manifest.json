@@ -1,0 +1,20 @@
+{
+  "version": "1.1",
+  "commit": "9fdadec",
+  "data": "/Users/gueyaberjame/cm2013_data/ecg/train2000",
+  "fingerprint": "574fc44bc515",
+  "counts": {
+    "N": 1200,
+    "A": 173,
+    "O": 567,
+    "~": 59
+  },
+  "ordered_records_sha256": "8e9b2f2718bc3ada11a56515a90373f3e6dbcc09e9dd26e28a727b6c448b3430",
+  "python": "3.11.18",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "sklearn": "1.7.2",
+  "script_sha256": "3be4f56d70ffc102be9ab9a74fdcd8530f849e1c3a7b83f647d4e3f80409691d",
+  "team_sha256": "38294a110c56cc4be5ec10210b94c1084cffe1fb911754536bddeeea10a84daf",
+  "harness_sha256": "03c90b6d44088061ab60bc6f02f3bce689672d0883181deb43d8064d15f3ac65"
+}

@@ -1,0 +1,11 @@
+Data: `data_cache/ecg_cinc2017` — {'N': 238, 'A': 40, 'O': 113, '~': 40} (431 records). Split unit: record. Configurations compared: 7.
+
+| # | Date | What changed & why | Primary metric with spread | Better than reference? | If not — why kept | Commit |
+|---|---|---|---|---|---|---|
+| E00 | 2026-12-02 | supplied baseline unchanged (11 features, RF, class weights) — the floor | macro-F1 0.640 (sd 0.068, range 0.51–0.81 across 25 record-grouped folds); κ 0.513; F1 N/A/O/~ 0.82/0.64/0.53/0.58 | — (baseline) |  | `9fdadec` |
+| E02 | 2026-12-02 | Pan–Tompkins with adaptive thresholds + search-back instead of one global 30 % threshold | macro-F1 0.670 (sd 0.049, range 0.58–0.78 across 25 record-grouped folds); κ 0.562; F1 N/A/O/~ 0.84/0.58/0.55/0.71 | vs E00: Δ +0.030, 18/25 folds — **no detectable difference** |  | `9fdadec` |
+| E03a | 2026-12-02 | +21 rhythm features (Poincaré, sample entropy/COSEn, Lorenz plot, ΔRR autocorrelation) | macro-F1 0.770 (sd 0.059, range 0.66–0.86 across 25 record-grouped folds); κ 0.675; F1 N/A/O/~ 0.87/0.78/0.68/0.74 | vs E02: Δ +0.099, 25/25 folds — **real gain** |  | `9fdadec` |
+| E04 | 2026-12-02 | morphology on top of the rhythm features | macro-F1 0.778 (sd 0.045, range 0.68–0.85 across 25 record-grouped folds); κ 0.684; F1 N/A/O/~ 0.87/0.75/0.70/0.79 | vs E03a: Δ +0.008, 15/25 folds — **no detectable difference** |  | `9fdadec` |
+| E14 | 2026-12-02 | gradient boosting on the E04 features instead of random forest | macro-F1 0.771 (sd 0.051, range 0.63–0.87 across 25 record-grouped folds); κ 0.683; F1 N/A/O/~ 0.87/0.74/0.69/0.78 | vs E04: Δ -0.007, 10/25 folds — **no detectable difference** |  | `9fdadec` |
+| E16a | 2026-12-02 | +3 window-level quality summaries (bad-window fraction, longest clean run, kept-RR fraction) on top of E14 | macro-F1 0.770 (sd 0.053, range 0.63–0.86 across 25 record-grouped folds); κ 0.680; F1 N/A/O/~ 0.87/0.74/0.68/0.79 | vs E14: Δ -0.001, 9/25 folds — **no detectable difference** |  | `9fdadec` |
+| E16b | 2026-12-02 | E16a plus RR features computed only from RR intervals in good 5-s windows (fallback: all RR) | macro-F1 0.758 (sd 0.068, range 0.59–0.87 across 25 record-grouped folds); κ 0.661; F1 N/A/O/~ 0.87/0.74/0.65/0.77 | vs E16a: Δ -0.012, 8/25 folds — **no detectable difference** |  | `9fdadec` |

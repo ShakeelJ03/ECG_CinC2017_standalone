@@ -130,15 +130,65 @@ made boosting's +0.012 detectable.
 | 2 | Full data (1,999 records): E04 is a **real gain** over E03a, +0.040 in 21/25 folds; Noisy F1 0.48 → 0.58 | dev-set decision (E04) to leave morphology out — it was +0.008, below the noise, on only 431 records | `feature_set` → `base+rr+morph`; `FINAL_CFG` in `experiments/final.py` updated | macro-F1 0.707 → **0.747 ± 0.031**, F1(N,A,O) 0.784 → 0.802 — kept |
 | 3 | All 8,408 records: E14 (boosting on E04 features) is a **real gain** over E04, +0.012 in 20/25 folds; fold SD halved to ≈ 0.018 so the comparison became sensitive enough | E07/E14 on 1,999 records: keep the random forest (differences within the noise) | `clf` → `hgb`; `FINAL_CFG` updated; final model trained on 8,408 records | macro-F1 0.744 → **0.756 ± 0.018**, F1(N,A,O) 0.807, Noisy F1 0.57 → 0.60 — kept |
 
+## Teammate investigations after the freeze (1–3 Dec 2026)
+
+Run after `EXPECTED_SCORE.md` was registered and the model frozen at E14, on **training records only**
+(every script refuses hold-out ids). None of these changes the submitted model or `predictions.csv`.
+Each one is a change against the frozen E14 pipeline (or its reference) under the same 25 record-grouped
+folds and the same verdict rule. Files copied here are only the result tables needed for the report;
+the full work is in each teammate's own repository, at the commit named below.
+
+**Miguela Berjame Ursaiz** — independent feature investigation
+(branch `miguela-independent-investigation` of `github.com/gueyaB/ECG_CinC2017_standalone`, commit
+`a677bf2`; write-up in `docs/ECG_Independent_RESULTS_addendum.md`, scripts
+`experiments/feature_improvements_v11.py` and `experiments/qrs_detector_audit.py`).
+
+| # | Date | What changed & why | Primary metric with spread | Better than current best? | Kept? If not better: why kept, or "reverted" | Commit |
+|---|---|---|---|---|---|---|
+| E14 (repro) | 2026-12-02 | not a change: E14 re-run on a second machine (macOS, same pinned versions), 8,408 records — `results/miguela_improvements8400_v11/` | macro-F1 0.756 (sd 0.018); identical to ours in all 25 folds | — (reproduction check) | — | `a677bf2` (her branch) |
+| M01 | 2026-12-01 | one-to-one beat matching in the detector-agreement index (bSQI) — a correctness fix; 431 records, vs E13 — `results/miguela_improvements431/` | macro-F1 0.771 (sd 0.052) | no — vs E13: Δ +0.000, identical folds | not kept: no change in score; bSQI is not an E14 feature (recommended if quality indices are used again) | `a677bf2` (her branch) |
+| M02 | 2026-12-01 | QRS width from bounded derivative energy; 431 records, vs E14 | macro-F1 0.766 (sd 0.047) | no — vs E14: Δ −0.005, 6/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `a677bf2` (her branch) |
+| M03 | 2026-12-01 | template correlation on the QRS only, not the whole beat; 431 records, vs E14 | macro-F1 0.756 (sd 0.065) | no — vs E14: Δ −0.015, 8/25 folds, **real loss** | not kept: real loss — reverted (the whole-beat correlation carries the Noisy evidence) | `a677bf2` (her branch) |
+| M04 | 2026-12-01 | leave-one-out beat-to-template correlation; 431 records, vs E14 | macro-F1 0.762 (sd 0.058) | no — vs E14: Δ −0.009, 8/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `a677bf2` (her branch) |
+| M05 | 2026-12-02 | keep genuine RR adjacency across invalid intervals; 431 and 1,999 records, vs E14 — `…431_v11/`, `…2000_v11/` | macro-F1 0.765 (sd 0.059) / 0.747 (sd 0.031) | no — vs E14: Δ −0.006 (8/25) / +0.006 (16/25), no detectable difference | not kept: no improvement, within the spread — reverted | `a677bf2` (her branch) |
+| M06 | 2026-12-02 | regularised sample entropy and COSEn for short records; 431, 1,999 and 8,408 records, vs E14 — `…2000_v11/`, `…8400_v11/` | macro-F1 0.766 (sd 0.052) / 0.748 (sd 0.031) / 0.756 (sd 0.021) | no — on 1,999 a real gain (Δ +0.008, 20/25), but on all 8,408: Δ −0.000, 11/25 folds, no detectable difference | not kept: the 1,999-record gain did not hold on all records — reverted (the opposite of Revision 2) | `a677bf2` (her branch) |
+| M07 | 2026-12-01 | SD2 and SD1/SD2 from the Poincaré coordinates directly; 431 and 1,999 records, vs E14 | macro-F1 0.763 (sd 0.060) / 0.743 (sd 0.031) | no — vs E14: Δ −0.007 (7/25) / +0.003 (15/25), no detectable difference | not kept: no improvement, within the spread — reverted | `a677bf2` (her branch) |
+| E01a–E12 (8,408) | 2026-12-02 | not new changes: the preprocessing runs, until now only on 431/1,999 records, repeated on all 8,408 — `results/miguela_preprocessing8400/` | E01a 0.613 · E01b 0.611 · E01c 0.604 · E10 0.712 · E11 0.715 · E12 0.636 (sd 0.016–0.021) | E01c vs E00: Δ −0.009 (8/25) **real loss**; E10 vs E03a: Δ −0.003, no detectable difference; E12 vs E03a: Δ −0.078 (0/25) real loss | — (confirms Revision 1 and E02 at full scale; preprocessing stays none) | `a677bf2` (her branch) |
+| QRS audit | 2026-12-02 | not a change: our Pan–Tompkins and the supplied detector vs wfdb XQRS on 8,408 records, at 50/100/150 ms — `results/miguela_qrs_audit8400/` | records with agreement F1 < 0.8 at 50 ms — supplied: N 18 % · A 18 % · O 24 % · ~ 89 %; ours: 3 % · 4 % · 5 % · 45 % | — (check) | — (confirms the detector check) | `a677bf2` (her branch) |
+
+**Manfred Engström** — window-level signal quality (E16)
+(`github.com/manfredengstroom-the-Third/ECG_CinC2017_standalone`, commit `b04de59`; predictions and
+table in `results/manfred_dev431_window/`; the code stays in his repository and is not part of ours).
+
+| # | Date | What changed & why | Primary metric with spread | Better than current best? | Kept? If not better: why kept, or "reverted" | Commit |
+|---|---|---|---|---|---|---|
+| E16a | 2026-12-02 | E14 + 3 window-quality summaries (fraction of strip in bad 5-s windows, longest clean run, kept-RR fraction): noise in part of a strip contaminates whole-record RR features; 431 records | macro-F1 0.770 (sd 0.053) | no — vs E14 (0.771 on his machine): Δ −0.001, 9/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `b04de59` (his repository) |
+| E16b | 2026-12-02 | E16a + RR features only from intervals inside good windows; 431 records | macro-F1 0.758 (sd 0.068) | no — vs E16a: Δ −0.012, 8/25 folds, no detectable difference | not kept: no improvement, within the spread — reverted | `b04de59` (his repository) |
+
+Caveats, stated so the log stays honest:
+- Miguela's addendum was written up afterwards from her dated investigation log and committed in one
+  commit on 3 Dec, not row by row.
+- E16 was run on the 431-record development set only (noise floor ≈ 0.01), although its predictions
+  file was written for 8,408 records; its commit-hash placeholders were not filled in, and the
+  predictions and results are in the same commit.
+- On macOS the random-forest runs on the 431-record set come out up to 0.006 different from ours
+  (e.g. E00 0.640 vs 0.634), and E02 vs E00 there is +0.030, below that machine's noise, instead of our
+  +0.035 "real gain". On 1,999 and 8,408 records the differences are ≤ 0.003, and the final E14
+  (gradient boosting) is identical to 6 decimals. Small-set verdicts close to the threshold are
+  therefore machine-sensitive; the decisions we kept were all confirmed on the larger sets.
+
 ## Who did what
 
 | Iteration | Who | Modules / tasks owned | Reviewed by |
 |---|---|---|---|
-| dev set | Shakeel | harness, classifier/imbalance/selection experiments (E06–E09); reproduced all 21 dev runs on own PC |  |
+| dev set | Shakeel | harness, classifier/imbalance/selection experiments (E06–E09) — the ML stage; reproduced all 21 dev runs on own PC |  |
 | full data | Shakeel | download (1,999 records), final comparison (8 runs), predictions + reflection, round 2 (E13–E14) |  |
-| all data | Shakeel | download (8,408 records), all-data comparison (10 runs), predictions + reflection, Revision 3; E15 (ectopy features, from literature/GitHub review) |  |
-| dev set |  | preprocessing + QRS detection (E01, E02, E10–E12) |  |
-| dev set |  | features (E03–E05) |  |
+| all data | Shakeel | download (8,408 records), all-data comparison (10 runs), predictions + reflection, Revision 3 (switch to gradient boosting) and the final model; E15 (ectopy features, from literature/GitHub review) |  |
+| after freeze | Shakeel | coordinated the follow-up work: told Miguela and Manfred which parts of the pipeline to test and what to compare against E14; reviewed their results and brought them into this log |  |
+| dev set | Shakeel | preprocessing + QRS detection runs on the dev set (E01, E02, E10–E12) |  |
+| dev set | Shakeel | features (E03–E05) |  |
+| after freeze | Miguela | preprocessing + QRS detection on all 8,408 records: re-ran E01a/b/c, E06, E10–E12 at full scale (Revision 1 holds), and the QRS detector audit against XQRS; independent feature investigation M01–M07; second-machine reproduction of E14 | Shakeel (set the questions to test; reviewed the results) |
+| after freeze | Manfred | window-level signal-quality experiment E16a/E16b (431 records); re-ran the dev and 1,999-record plans on a second machine | Shakeel (set the question to test; reviewed the results) |
 
 ## Final numbers
 
@@ -150,8 +200,8 @@ on all 8,408 training records. Reproduce the row with
 |---|---|---|
 | Primary metric, development (mean + spread) | macro-F1 **0.756** (sd 0.018) | record, 5-fold StratifiedGroupKFold × 5 seeds = 25 folds, 8,408 records |
 | Secondary metrics (κ / per-class F1 / F1(N,A,O)) | κ 0.688 ± 0.016 · F1 N/A/O/~ 0.89 / 0.80 / 0.73 / 0.60 · F1(N,A,O) 0.807 ± 0.013 · course `evaluate()` 0.758 ± 0.016 | same |
-| Held-out set — **scored once, never tuned against** | reported back by the instructor (expected score registered in `EXPECTED_SCORE.md`, commit `30f0bb4`, before the hold-out was downloaded) | 120 hold-out records, 30 per class |
+| Held-out set — **scored once, never tuned against** | macro-F1 **0.749** (95 % bootstrap CI 0.667–0.823; expected 0.756 ± 0.018, within 1 SD) · κ 0.667 · F1(N,A,O) 0.757 · balanced accuracy 0.750 — `HOLDOUT_SCORE.md` | 120 hold-out records, 30 per class; predictions from the frozen E14 model (`predictions.csv`, commit `4dd8588`), expected score registered first (commit `30f0bb4`) |
 | Supplied baseline, same harness | macro-F1 0.614 (sd 0.020) · κ 0.529 · F1(N,A,O) 0.695 | same 25 folds, 8,408 records |
 | Yardstick | CinC-2017 winners F1(N,A,O) ≈ 0.83 (Clifford et al. 2017) | hidden test set, 3-class score |
-| **Configurations compared** | 21 on the dev set (431) + 10 on 1,999 records + 11 on 8,408 records = 42 | dev set / short lists on the larger sets |
+| **Configurations compared** | 21 on the dev set (431) + 10 on 1,999 records + 11 on 8,408 records = 42 before the freeze; + 9 after the freeze (M01–M07, E16a/b), none better than E14 | dev set / short lists on the larger sets |
 | How option comparison was kept separate from final reporting | comparison budget and verdict rule fixed in advance; predictions written before each large run; the hold-out was never used to choose between models | |

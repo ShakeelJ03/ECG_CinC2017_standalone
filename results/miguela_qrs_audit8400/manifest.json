@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "commit": "9fdadec",
+  "data": "/Users/gueyaberjame/cm2013_data/ecg/train_full",
+  "fingerprint": "a3570d288c99",
+  "counts": {
+    "N": 5046,
+    "A": 728,
+    "O": 2385,
+    "~": 249
+  },
+  "ordered_records_sha256": "f028206d05aa3254f8053e3648c4925a78729932d088069f87f5fe33923ccf57",
+  "python": "3.11.18",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "wfdb": "4.3.0",
+  "script_sha256": "85d2385f51372fba4266fb03ef1a82929ae1020122c72cee718e4ec6210d7f4c",
+  "team_sha256": "38294a110c56cc4be5ec10210b94c1084cffe1fb911754536bddeeea10a84daf",
+  "supplied_sha256": "2cda33c254f587b7246ead455120ff07411e4a387be1f68b440b8e49919cead4",
+  "tolerances_ms": [
+    50,
+    100,
+    150
+  ],
+  "matching": "maximum cardinality, earliest feasible pair, inclusive tolerance",
+  "both_empty_f1": 1.0,
+  "status": "complete",
+  "valid_records": 8408,
+  "failures": 0,
+  "plot_failures": 0,
+  "elapsed_seconds": 153.3
+}
